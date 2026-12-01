@@ -22,7 +22,9 @@ const demoServers: Server[] = [
   { name: 'سيرفر سريع', url: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4' },
 ];
 
-export const animeData: Anime[] = [
+// Keep the initial catalog's first six entries addressable by index while allowing future additions.
+type AnimeCatalog = [Anime, Anime, Anime, Anime, Anime, Anime, ...Anime[]];
+export const animeData: AnimeCatalog = [
   {
     id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
     image: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=700&q=85',
