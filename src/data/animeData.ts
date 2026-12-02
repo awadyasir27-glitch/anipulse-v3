@@ -1,4 +1,4 @@
-export type Server = { name: string; url: string; qualityUrls?: Record<string, string> };
+export type Server = { name: string; url: string; qualityUrls?: Partial<Record<VideoQuality, string>> };
 export type Episode = { number: number; title: string; duration: string; servers: Server[] };
 export type Anime = {
   id: string;
@@ -14,9 +14,10 @@ export type Anime = {
   episodes: Episode[];
 };
 export type NewsItem = { id: number; title: string; time: string; image: string; category: string };
+export const videoQualities = ['1080p', '720p', '480p', '360p'] as const;
+type VideoQuality = (typeof videoQualities)[number];
 
-// Public sample clips make the player demonstrably playable. Replace these URLs with
-// authorized episode streams and their actual encoded quality variants before launch.
+// Public sample clips demonstrate playback. Replace with authorized anime streams before launch.
 const demoClips = [
   'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
   'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
@@ -26,7 +27,6 @@ const demoClips = [
   'https://storage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnTheRoad.mp4',
   'https://storage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4',
 ];
-export const videoQualities = ['1080p', '720p', '480p', '360p'] as const;
 
 function demoServers(animeId: string, episodeNumber: number): Server[] {
   const seed = [...animeId].reduce((sum, char) => sum + char.charCodeAt(0), episodeNumber) % demoClips.length;
@@ -34,13 +34,13 @@ function demoServers(animeId: string, episodeNumber: number): Server[] {
     const qualityUrls = Object.fromEntries(videoQualities.map((quality, qualityIndex) => [
       quality,
       demoClips[(seed + serverIndex * 2 + qualityIndex) % demoClips.length],
-    ]));
+    ])) as Record<VideoQuality, string>;
     return { name, url: qualityUrls['1080p'], qualityUrls };
   });
 }
 
-// Central editable demo catalog. All sample streams are independent from catalog artwork.
-export const animeData = [
+// The catalog artwork is always keyed to its anime; sample footage is separate demo media.
+export const animeData: Anime[] = [
   {
     id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
     image: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=700&q=85',
@@ -57,8 +57,8 @@ export const animeData = [
   },
   {
     id: 'your-name', title: 'اسمك', englishTitle: 'Your Name', year: 2016, type: 'فيلم', genre: 'رومانسي، خيال', rating: '9.0',
-    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=85',
-    backdrop: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=90',
+    image: 'https://images.unsplash.com/photo-1500530856947-b586d89ba3ee?auto=format&fit=crop&w=700&q=85',
+    backdrop: 'https://images.unsplash.com/photo-1500530856947-b586d89ba3ee?auto=format&fit=crop&w=1800&q=90',
     description: 'حكاية خيالية عن خيطٍ غامض يربط بين قلبين ومدينةٍ وقرية تفصل بينهما المسافات.',
     episodes: [{ number: 1, title: 'الفيلم الكامل', duration: '106 دقائق', servers: demoServers('your-name', 1) }],
   },
@@ -97,4 +97,4 @@ export const newsData: NewsItem[] = [
   { id: 3, title: 'استوديوهات الأنمي تكشف عن أعمال الموسم القادم', time: 'أمس', category: 'صناعة الأنمي', image: animeData[4].image },
 ];
 
-export const getAnime = (id: string) => animeData.find((anime) => anime.id === id) ?? animeData[0];
+export const getAnime = (id: string): Anime => animeData.find((anime) => anime.id === id) ?? animeData[0];
