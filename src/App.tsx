@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, ChevronLeft, ChevronRight, Clapperboard, Clock3, Film, Flame, Home, Info, Menu, Play, Search, Sparkles, Star, Tv, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, Bookmark, Check, ChevronLeft, ChevronRight, Clock3, Film, Flame, Home, Info, Menu, Play, Search, Sparkles, Star, Tv, X } from 'lucide-react';
 import { animeData, getAnime, newEpisodes, newsData, type Anime } from './data/animeData';
 import VideoPlayer from './components/VideoPlayer';
 
@@ -81,9 +81,9 @@ export default function App() {
 
               <section id="new-episodes" className="section-block"><SectionHeading title="حلقات جديدة" subtitle="أضيفت حديثاً" icon={<Flame size={18} />} action="عرض المزيد" /><div className="poster-grid">{newEpisodes.map((item, index) => { const anime = getAnime(item.animeId); return <PosterCard key={`${item.animeId}-${item.episode}-${index}`} anime={anime} label={`الحلقة ${item.episode}`} onClick={() => watch(anime.id, item.episode)} />; })}</div></section>
 
-              <section id="latest" className="section-block"><SectionHeading title="آخر الأعمال المضافة" subtitle="اكتشف أحدث الإضافات" icon={<Sparkles size={18} />} action="عرض المزيد" /><div className="poster-grid">{animeData.slice(0, 6).map((anime) => <PosterCard key={anime.id} anime={anime} onClick={() => watch(anime.id, 1)} /></div></section>
+              <section id="latest" className="section-block"><SectionHeading title="آخر الأعمال المضافة" subtitle="اكتشف أحدث الإضافات" icon={<Sparkles size={18} />} action="عرض المزيد" /><div className="poster-grid">{animeData.slice(0, 6).map((anime) => <PosterCard key={anime.id} anime={anime} onClick={() => watch(anime.id, 1)} />)}</div></section>
 
-              <section className="section-block"><SectionHeading title="الأنيميشن الأكثر مشاهدة" subtitle="حكايات تستحق المشاهدة" icon={<Flame size={18} />} action="عرض المزيد" /><div className="poster-grid">{[animeData[4], animeData[2], animeData[0], animeData[1]].map((anime) => <PosterCard key={anime.id} anime={anime} onClick={() => watch(anime.id, 1)} /></div></section>
+              <section className="section-block"><SectionHeading title="الأنيميشن الأكثر مشاهدة" subtitle="حكايات تستحق المشاهدة" icon={<Flame size={18} />} action="عرض المزيد" /><div className="poster-grid">{[animeData[4], animeData[2], animeData[0], animeData[1]].map((anime) => <PosterCard key={anime.id} anime={anime} onClick={() => watch(anime.id, 1)} />)}</div></section>
 
               <section id="news" className="section-block news-section"><SectionHeading title="آخر الأخبار" subtitle="كل جديد من عالم الأنمي" icon={<Info size={18} />} action="عرض المزيد" /><div className="news-grid">{newsData.map((item) => <article className="news-card" key={item.id}><img src={item.image} alt="" /><div className="news-copy"><span>{item.category}</span><h3>{item.title}</h3><small><Clock3 size={13} /> {item.time}</small></div><button className="news-arrow" aria-label="قراءة الخبر"><ChevronLeft size={18} /></button></article>)}</div></section>
             </div>
@@ -95,7 +95,7 @@ export default function App() {
   );
 }
 
-function SectionHeading({ title, subtitle, icon, action }: { title: string; subtitle: string; icon: React.ReactNode; action: string }) {
+function SectionHeading({ title, subtitle, icon, action }: { title: string; subtitle: string; icon: ReactNode; action: string }) {
   return <div className="section-heading"><div className="section-title-wrap"><span className="section-icon">{icon}</span><div><h2>{title}</h2><p>{subtitle}</p></div></div><button className="text-button">{action}<ChevronLeft size={16} /></button></div>;
 }
 function PosterCard({ anime, onClick, label }: { anime: Anime; onClick: () => void; label?: string }) {
