@@ -1,24 +1,24 @@
 import Hls from 'hls.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Link2, MonitorPlay, Server, Settings2 } from 'lucide-react';
+import { Check, ChevronDown, Link2, MonitorPlay, Play, Server, Settings2 } from 'lucide-react';
 import { demoVideoUrls, videoQualities, type Anime } from '../data/animeData';
 
 type Props = { anime: Anime; episodeNumber: number; onProgress: (percent: number) => void };
 type CustomSources = Record<string, string>;
-type FallbackState = { key: string; index: number };
+type Fallback = { selection: string; index: number };
 const STORAGE_KEY = 'anipulse-custom-video-sources';
 
 function readCustomSources(): CustomSources {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as CustomSources : {};
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved as CustomSources : {};
   } catch {
     return {};
   }
 }
 
-function sourceKey(animeId: string, episodeNumber: number, serverIndex: number) {
-  return `${animeId}:${episodeNumber}:${serverIndex}`;
+function sourceKey(animeId: string, episode: number, server: number) {
+  return `${animeId}:${episode}:${server}`;
 }
 
 function isHlsUrl(url: string) {
@@ -34,19 +34,23 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
   const [customSources, setCustomSources] = useState<CustomSources>(readCustomSources);
   const [customInput, setCustomInput] = useState('');
   const [playbackError, setPlaybackError] = useState(false);
-  const [fallback, setFallback] = useState<FallbackState>({ key: '', index: 0 });
+  const [fallback, setFallback] = useState<Fallback>({ selection: '', index: 0 });
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
-  const playbackPosition = useRef(0);
-  const wasPlaying = useRef(false);
-  const currentEpisode = useRef(`${anime.id}:${episode?.number ?? episodeNumber}`);
+  const episodeKeyRef = useRef(`${anime.id}:${episode?.number ?? episodeNumber}`);
+  const positionRef = useRef(0);
+  const resumeRef = useRef(true);
+  const errorSourceRef = useRef('');
+  const playOnLoadRef = useRef(false);
 
   const activeServer = episode?.servers[server] ?? episode?.servers[0];
-  const savedUrl = customSources[sourceKey(anime.id, episode?.number ?? episodeNumber, server)] ?? '';
-  const configuredUrl = activeServer?.qualityUrls?.[quality] ?? activeServer?.url ?? '';
-  const selectionKey = `${anime.id}:${episode?.number ?? episodeNumber}:${server}:${quality}:${savedUrl}`;
-  const candidates = useMemo(() => [...new Set([savedUrl, configuredUrl, ...demoVideoUrls].filter(Boolean))], [savedUrl, configuredUrl]);
-  const sourceUrl = candidates[fallback.key === selectionKey ? fallback.index : 0] ?? '';
+  const key = sourceKey(anime.id, episode?.number ?? episodeNumber, server);
+  const savedUrl = customSources[key] ?? '';
+  const serverUrl = activeServer?.qualityUrls?.[quality] ?? activeServer?.url ?? '';
+  const selection = `${key}:${quality}:${savedUrl}`;
+  const candidates = useMemo(() => [...new Set([savedUrl, serverUrl, ...demoVideoUrls].filter((url): url is string => Boolean(url)))], [savedUrl, serverUrl]);
+  const fallbackIndex = fallback.selection === selection ? fallback.index : 0;
+  const sourceUrl = candidates[fallbackIndex] ?? '';
 
   useEffect(() => {
     setServer(0);
@@ -56,49 +60,52 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
     setQualityOpen(false);
   }, [anime.id, episodeNumber]);
 
-  useEffect(() => {
-    setCustomInput(savedUrl);
-  }, [savedUrl]);
+  useEffect(() => setCustomInput(savedUrl), [savedUrl]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !sourceUrl) return;
 
     const episodeId = `${anime.id}:${episode?.number ?? episodeNumber}`;
-    const sameEpisode = currentEpisode.current === episodeId;
-    if (!sameEpisode) {
-      playbackPosition.current = 0;
-      wasPlaying.current = true;
-      currentEpisode.current = episodeId;
+    if (episodeKeyRef.current !== episodeId) {
+      episodeKeyRef.current = episodeId;
+      positionRef.current = 0;
+      resumeRef.current = true;
     } else {
-      playbackPosition.current = video.currentTime || playbackPosition.current;
-      wasPlaying.current = !video.paused;
+      positionRef.current = video.currentTime || positionRef.current;
+      resumeRef.current = resumeRef.current || !video.paused;
     }
 
     setPlaybackError(false);
-    const hls = new Hls({ enableWorker: true });
+    errorSourceRef.current = '';
     hlsRef.current?.destroy();
     hlsRef.current = null;
 
-    const restoreAndPlay = () => {
-      if (playbackPosition.current > 0 && Number.isFinite(video.duration)) {
-        video.currentTime = Math.min(playbackPosition.current, Math.max(0, video.duration - 0.5));
+    const restoreAndMaybePlay = () => {
+      if (positionRef.current > 0 && Number.isFinite(video.duration)) {
+        video.currentTime = Math.min(positionRef.current, Math.max(0, video.duration - 0.25));
       }
-      if (wasPlaying.current) void video.play().catch(() => undefined);
+      if (playOnLoadRef.current || resumeRef.current) {
+        playOnLoadRef.current = false;
+        void video.play().catch(() => {
+          // Browsers may block scripted autoplay; native video controls remain available.
+        });
+      }
     };
-    const onVideoError = () => advanceFallback();
-    video.addEventListener('loadedmetadata', restoreAndPlay, { once: true });
-    video.addEventListener('error', onVideoError);
+    const handleMediaError = () => advanceFallback();
+    video.addEventListener('loadedmetadata', restoreAndMaybePlay);
+    video.addEventListener('error', handleMediaError);
 
     if (isHlsUrl(sourceUrl)) {
       if (Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true });
         hlsRef.current = hls;
-        hls.loadSource(sourceUrl);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, restoreAndPlay);
+        hls.on(Hls.Events.MEDIA_ATTACHED, () => hls.loadSource(sourceUrl));
+        hls.on(Hls.Events.MANIFEST_PARSED, restoreAndMaybePlay);
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (data.fatal) advanceFallback();
         });
+        hls.attachMedia(video);
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = sourceUrl;
         video.load();
@@ -111,43 +118,40 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
     }
 
     return () => {
-      playbackPosition.current = video.currentTime || playbackPosition.current;
-      wasPlaying.current = !video.paused;
-      video.removeEventListener('loadedmetadata', restoreAndPlay);
-      video.removeEventListener('error', onVideoError);
+      positionRef.current = video.currentTime || positionRef.current;
+      resumeRef.current = resumeRef.current || !video.paused;
+      video.removeEventListener('loadedmetadata', restoreAndMaybePlay);
+      video.removeEventListener('error', handleMediaError);
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-    // source selection drives reloads; playback callbacks intentionally retain their current render values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anime.id, episode?.number, episodeNumber, sourceUrl]);
 
   function advanceFallback() {
-    const next = fallback.key === selectionKey ? fallback.index + 1 : 1;
+    if (errorSourceRef.current === sourceUrl) return;
+    errorSourceRef.current = sourceUrl;
+    const next = fallbackIndex + 1;
     if (next < candidates.length) {
-      setFallback({ key: selectionKey, index: next });
+      setFallback({ selection, index: next });
       setPlaybackError(false);
     } else {
       setPlaybackError(true);
     }
   }
 
-  function selectServer(index: number) {
-    setServer(index);
-    setFallback({ key: '', index: 0 });
+  function updateSourceSelection(action: () => void) {
+    const video = videoRef.current;
+    if (video) {
+      positionRef.current = video.currentTime || 0;
+      resumeRef.current = !video.paused;
+    }
+    setFallback({ selection: '', index: 0 });
     setPlaybackError(false);
-    setServerOpen(false);
-  }
-
-  function selectQuality(value: (typeof videoQualities)[number]) {
-    setQuality(value);
-    setFallback({ key: '', index: 0 });
-    setPlaybackError(false);
-    setQualityOpen(false);
+    action();
   }
 
   function saveCustomUrl() {
-    const key = sourceKey(anime.id, episode?.number ?? episodeNumber, server);
     const value = customInput.trim();
     if (value) {
       try {
@@ -161,10 +165,14 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
     const updated = { ...customSources };
     if (value) updated[key] = value;
     else delete updated[key];
-    setCustomSources(updated);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch { /* Storage may be disabled. */ }
-    setFallback({ key: '', index: 0 });
-    setPlaybackError(false);
+    updateSourceSelection(() => setCustomSources(updated));
+    playOnLoadRef.current = Boolean(value);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch { /* Local storage may be disabled or full. */ }
+  }
+
+  function playVideo() {
+    const video = videoRef.current;
+    if (video) void video.play().then(() => setPlaybackError(false)).catch(() => setPlaybackError(true));
   }
 
   if (!episode || !sourceUrl) {
@@ -177,6 +185,7 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
       <video
         key={`${anime.id}-${episode.number}-${sourceUrl}`}
         ref={videoRef}
+        src={isHlsUrl(sourceUrl) && Hls.isSupported() ? undefined : sourceUrl}
         controls
         playsInline
         preload="auto"
@@ -190,6 +199,7 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
       >
         عذراً، متصفحك لا يدعم تشغيل الفيديو.
       </video>
+      <button className="player-watermark player-play-overlay" onClick={playVideo} aria-label="تشغيل الفيديو"><span className="brand-mark"><Play size={16} fill="currentColor" /></span></button>
       <div className="player-watermark"><span className="brand-mark"><MonitorPlay size={15} /></span> AniPulse</div>
     </div>
     <div className="player-controls">
@@ -197,11 +207,11 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
       <div className="player-options">
         <div className="dropdown-wrap">
           <button className="control-button" onClick={() => { setServerOpen(!serverOpen); setQualityOpen(false); }}><Server size={15} /> {activeServer?.name ?? 'السيرفر'} <ChevronDown size={14} /></button>
-          {serverOpen && <div className="dropdown-menu">{episode.servers.map((item, index) => <button key={item.name} onClick={() => selectServer(index)}>{item.name}{index === server && <Check size={14} />}</button>)}</div>}
+          {serverOpen && <div className="dropdown-menu">{episode.servers.map((item, index) => <button key={item.name} onClick={() => updateSourceSelection(() => setServer(index))}>{item.name}{index === server && <Check size={14} />}</button>)}</div>}
         </div>
         <div className="dropdown-wrap">
           <button className="control-button quality-button" onClick={() => { setQualityOpen(!qualityOpen); setServerOpen(false); }}><Settings2 size={15} /> {quality} <ChevronDown size={14} /></button>
-          {qualityOpen && <div className="dropdown-menu">{videoQualities.map((item) => <button key={item} onClick={() => selectQuality(item)}>{item}{item === quality && <Check size={14} />}</button>)}</div>}
+          {qualityOpen && <div className="dropdown-menu">{videoQualities.map((item) => <button key={item} onClick={() => updateSourceSelection(() => setQuality(item))}>{item}{item === quality && <Check size={14} />}</button>)}</div>}
         </div>
       </div>
     </div>
@@ -210,12 +220,12 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
       <div className="custom-source-row">
         <input id="custom-video-url" type="url" dir="ltr" value={customInput} placeholder="https://example.com/episode.mp4 أو .m3u8" onChange={(event) => setCustomInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') saveCustomUrl(); }} />
         <button className="control-button" onClick={saveCustomUrl}>تطبيق وحفظ</button>
-        {savedUrl && <button className="control-button" onClick={() => { setCustomInput(''); window.setTimeout(saveCustomUrl, 0); }}>إزالة</button>}
+        {savedUrl && <button className="control-button" onClick={() => { setCustomInput(''); const updated = { ...customSources }; delete updated[key]; updateSourceSelection(() => setCustomSources(updated)); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch { /* Ignore unavailable storage. */ } }}>إزالة</button>}
       </div>
-      <small>يحفظ الرابط لهذا الأنمي والحلقة والسيرفر على هذا المتصفح فقط. يتطلب رابط HLS السماح بالوصول من نطاق الموقع (CORS) عند استخدام hls.js.</small>
+      <small>يحفظ الرابط لهذا الأنمي والحلقة والسيرفر على هذا المتصفح. تشغيل HLS عبر hls.js يتطلب السماح بـ CORS من مزود الفيديو؛ MP4 مباشر لا يحتاجه للتشغيل داخل عنصر الفيديو.</small>
     </div>
     <p className="player-note" role={playbackError ? 'alert' : undefined}>
-      {playbackError ? 'تعذر تحميل الرابط. تأكد أنه رابط مباشر صالح ويُسمح بتشغيله من هذا الموقع، أو جرّب سيرفراً آخر.' : `المشاهدة: ${anime.title} — ${episode.title}`}
+      {playbackError ? 'تعذر تشغيل المصدر. تأكد أن الرابط مباشر ويتيح الوصول من المتصفح، أو استخدم زر التشغيل بعد التحميل.' : `المشاهدة: ${anime.title} — ${episode.title}`}
     </p>
   </div>;
 }
