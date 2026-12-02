@@ -17,12 +17,13 @@ export type Anime = {
 export type NewsItem = { id: number; title: string; time: string; image: string; category: string };
 export const videoQualities: VideoQuality[] = ['1080p', '720p', '480p', '360p'];
 
-// Public HTML5 sample videos for player testing only. These are not anime episodes.
+// Full-length public MP4 samples for player testing; these are not anime episodes.
+// Replace with media you are licensed to distribute before production use.
 export const demoVideoUrls = [
-  'https://www.w3schools.com/html/mov_bbb.mp4',
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+  'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+  'https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+  'https://storage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
 ] as const;
 
 function demoServers(animeId: string, episodeNumber: number): Server[] {
@@ -36,7 +37,7 @@ function demoServers(animeId: string, episodeNumber: number): Server[] {
   });
 }
 
-// Artwork/backdrops identify the selected anime; sample footage is independent demo media.
+// The artwork always reflects the chosen title; public sample footage is separate demo media.
 export const animeData: Anime[] = [
   {
     id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
