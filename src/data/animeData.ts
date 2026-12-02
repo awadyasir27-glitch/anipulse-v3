@@ -1,3 +1,4 @@
+export type VideoQuality = '1080p' | '720p' | '480p' | '360p';
 export type Server = { name: string; url: string; qualityUrls?: Partial<Record<VideoQuality, string>> };
 export type Episode = { number: number; title: string; duration: string; servers: Server[] };
 export type Anime = {
@@ -14,32 +15,29 @@ export type Anime = {
   episodes: Episode[];
 };
 export type NewsItem = { id: number; title: string; time: string; image: string; category: string };
-export const videoQualities = ['1080p', '720p', '480p', '360p'] as const;
-type VideoQuality = (typeof videoQualities)[number];
+export const videoQualities: VideoQuality[] = ['1080p', '720p', '480p', '360p'];
 
-// Public sample clips demonstrate playback. Replace with authorized anime streams before launch.
-const demoClips = [
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnTheRoad.mp4',
-  'https://storage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4',
-];
+// Public HTML5-compatible sample clips for testing the player. These are sample footage,
+// not anime episodes; replace with media you are licensed to distribute before launch.
+export const demoVideoUrls = [
+  'https://www.w3schools.com/html/mov_bbb.mp4',
+  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+] as const;
 
 function demoServers(animeId: string, episodeNumber: number): Server[] {
-  const seed = [...animeId].reduce((sum, char) => sum + char.charCodeAt(0), episodeNumber) % demoClips.length;
+  const seed = [...animeId].reduce((sum, char) => sum + char.charCodeAt(0), episodeNumber) % demoVideoUrls.length;
   return ['سيرفر AniPulse', 'سيرفر المشاهدة 2', 'سيرفر سريع'].map((name, serverIndex) => {
     const qualityUrls = Object.fromEntries(videoQualities.map((quality, qualityIndex) => [
       quality,
-      demoClips[(seed + serverIndex * 2 + qualityIndex) % demoClips.length],
+      demoVideoUrls[(seed + serverIndex + qualityIndex) % demoVideoUrls.length],
     ])) as Record<VideoQuality, string>;
     return { name, url: qualityUrls['1080p'], qualityUrls };
   });
 }
 
-// The catalog artwork is always keyed to its anime; sample footage is separate demo media.
+// The catalog artwork and backdrop always belong to the selected anime. Demo footage is separate.
 export const animeData: Anime[] = [
   {
     id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',

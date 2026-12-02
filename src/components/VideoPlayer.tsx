@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, MonitorPlay, Server, Settings2 } from 'lucide-react';
-import { videoQualities, type Anime } from '../data/animeData';
+import { demoVideoUrls, videoQualities, type Anime } from '../data/animeData';
 
-type VideoQuality = (typeof videoQualities)[number];
 type Props = { anime: Anime; episodeNumber: number; onProgress: (percent: number) => void };
 
 export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props) {
   const episode = anime.episodes.find((item) => item.number === episodeNumber) ?? anime.episodes[0];
   const [server, setServer] = useState(0);
-  const [quality, setQuality] = useState<VideoQuality>('1080p');
+  const [quality, setQuality] = useState<(typeof videoQualities)[number]>('1080p');
   const [qualityOpen, setQualityOpen] = useState(false);
   const [serverOpen, setServerOpen] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const previousContext = useRef('');
 
   const activeServer = useMemo(() => episode?.servers[server] ?? episode?.servers[0], [episode, server]);
   const sourceUrl = activeServer?.qualityUrls?.[quality] ?? activeServer?.url;
+  const episodeContext = `${anime.id}-${episode?.number ?? episodeNumber}`;
 
   useEffect(() => {
     setServer(0);
@@ -29,23 +30,33 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
     const video = videoRef.current;
     if (!video || !sourceUrl) return;
 
+    const isSameEpisode = previousContext.current === episodeContext;
+    const resumeAt = isSameEpisode ? video.currentTime : 0;
+    const shouldResume = isSameEpisode && !video.paused;
+    previousContext.current = episodeContext;
     setPlaybackError(false);
-    // Start the newly selected clip; native controls remain available if autoplay is blocked.
-    void video.play().catch(() => setPlaybackError(true));
-  }, [anime.id, episodeNumber, sourceUrl]);
+
+    const restorePlayback = () => {
+      if (resumeAt > 0 && Number.isFinite(video.duration)) {
+        video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 0.25));
+      }
+      if (shouldResume) void video.play().catch(() => undefined);
+    };
+    video.addEventListener('loadedmetadata', restorePlayback, { once: true });
+    video.src = sourceUrl;
+    video.load();
+    return () => video.removeEventListener('loadedmetadata', restorePlayback);
+  }, [anime.id, episodeContext, episodeNumber, sourceUrl]);
 
   if (!episode || !sourceUrl) {
-    return <div className="player-wrap"><div className="video-frame" style={{ backgroundImage: `url("${anime.backdrop}")` }}><p className="player-error">لا يتوفر مصدر فيديو لهذه الحلقة حالياً.</p></div></div>;
+    return <div className="player-wrap"><div className="video-frame" style={{ backgroundImage: `url("${anime.backdrop}")` }}><p className="player-note">لا يتوفر مصدر فيديو لهذه الحلقة حالياً.</p></div></div>;
   }
 
   return <div className="player-wrap">
     <div className="video-frame" style={{ backgroundImage: `linear-gradient(#05050555, #05050555), url("${anime.backdrop}")` }}>
       <video
-        key={`${anime.id}-${episode.number}-${sourceUrl}`}
         ref={videoRef}
-        src={sourceUrl}
         controls
-        autoPlay
         playsInline
         preload="metadata"
         poster={anime.backdrop}
@@ -74,7 +85,7 @@ export default function VideoPlayer({ anime, episodeNumber, onProgress }: Props)
       </div>
     </div>
     <p className="player-note" role={playbackError ? 'alert' : undefined}>
-      {playbackError ? 'تعذر تشغيل هذا المصدر. جرّب سيرفراً آخر أو شغّل الفيديو من أدوات المشغل.' : `مشاهدة ${anime.title} — ${episode.title}. خيارات الجودة تستخدم مقاطع تجريبية منفصلة؛ استبدلها بروابطك المرخّصة عند النشر.`}
+      {playbackError ? 'تعذر تحميل مقطع العرض. جرّب سيرفراً آخر أو تحقق من اتصالك.' : `مقاطع عرض عامة للاختبار — ${anime.title}، ${episode.title}. يبدأ المؤقت عند تشغيل الفيديو من أزراره.`}
     </p>
   </div>;
 }
