@@ -40,7 +40,7 @@ function demoServers(animeId: string, episodeNumber: number): Server[] {
 // The artwork always reflects the chosen title; public sample footage is separate demo media.
 export const animeData: Anime[] = [
   {
-    Id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
+id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
     image: 'https://ibb.co/wr8Ms2cb',
     backdrop: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1800&q=90',
     description: 'في عالمٍ تغيّر فيه ظهور البوابات حياة البشر، يبدأ أضعف صياد رحلته ليصبح الأقوى على الإطلاق.',
