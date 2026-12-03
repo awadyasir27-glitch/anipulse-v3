@@ -40,17 +40,15 @@ function demoServers(animeId: string, episodeNumber: number): Server[] {
 // The artwork always reflects the chosen title; public sample footage is separate demo media.
 export const animeData: Anime[] = [
   {
-id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
+    id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
     image: 'https://i.ibb.co/n84zCKPV/images.jpg',
     backdrop: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1800&q=90',
     description: 'في عالمٍ تغيّر فيه ظهور البوابات حياة البشر، يبدأ أضعف صياد رحلته ليصبح الأقوى على الإطلاق.',
     episodes: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, title: `الظل الذي نهض — ${i + 1}`, duration: '24 دقيقة', servers: demoServers('solo-leveling', i + 1) })),
-    
-    
   },
   {
     id: 'demon-slayer', title: 'قاتل الشياطين', englishTitle: 'Demon Slayer', year: 2024, type: 'مسلسل', genre: 'مغامرة، أكشن', rating: '8.9',
-    image: 'https://images.unsplash.com/photo-1614583225154-5fcdda07019e?auto=format&fit=crop&w=700&q=85',
+    image: 'https://i.ibb.co/hRJyX2ZC/images-2.jpg',
     backdrop: 'https://images.unsplash.com/photo-1614583225154-5fcdda07019e?auto=format&fit=crop&w=1800&q=90',
     description: 'رحلة تانجيرو لإنقاذ أخته ومواجهة الشياطين في مغامرة مليئة بالمشاعر والمعارك.',
     episodes: Array.from({ length: 11 }, (_, i) => ({ number: i + 1, title: `طريق الهاشيرا — ${i + 1}`, duration: '23 دقيقة', servers: demoServers('demon-slayer', i + 1) })),
@@ -64,7 +62,7 @@ id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Level
   },
   {
     id: 'jujutsu-kaisen', title: 'جوجوتسو كايسن', englishTitle: 'Jujutsu Kaisen', year: 2023, type: 'مسلسل', genre: 'أكشن، خارق للطبيعة', rating: '8.8',
-    image: 'https://images.unsplash.com/photo-1601850494422-3cf14624b0b3?auto=format&fit=crop&w=700&q=85',
+    image: 'https://i.ibb.co/FbsdccgV/image.jpg',
     backdrop: 'https://images.unsplash.com/photo-1601850494422-3cf14624b0b3?auto=format&fit=crop&w=1800&q=90',
     description: 'طالب في المدرسة الثانوية يدخل عالم اللعنات بعد ابتلاع تعويذة خطيرة.',
     episodes: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, title: `المواجهة — ${i + 1}`, duration: '24 دقيقة', servers: demoServers('jujutsu-kaisen', i + 1) })),
@@ -78,7 +76,7 @@ id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Level
   },
   {
     id: 'blue-lock', title: 'بلو لوك', englishTitle: 'Blue Lock', year: 2023, type: 'مسلسل', genre: 'رياضة، دراما', rating: '8.4',
-    image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=700&q=85',
+    image: 'https://i.ibb.co/bRNQYgR1/images-1.jpg',
     backdrop: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1800&q=90',
     description: 'مشروع تدريبي استثنائي يبحث عن المهاجم الأوحد الذي سيقود منتخب اليابان.',
     episodes: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, title: `المهاجم — ${i + 1}`, duration: '23 دقيقة', servers: demoServers('blue-lock', i + 1) })),
