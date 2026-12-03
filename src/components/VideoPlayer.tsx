@@ -70,6 +70,7 @@ export default function VideoPlayer({
     useState<CustomSources>(readCustomSources);
   const [customInput, setCustomInput] = useState('');
   const [playbackError, setPlaybackError] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [fallback, setFallback] = useState<Fallback>({
     selection: '',
@@ -113,6 +114,8 @@ export default function VideoPlayer({
     fallback.selection === selection ? fallback.index : 0;
   const sourceUrl = candidates[fallbackIndex] ?? '';
 
+  const backdropImage = anime.backdrop || anime.cover || '';
+
   const advanceFallback = useCallback(() => {
     if (errorHandledRef.current) return;
 
@@ -134,6 +137,7 @@ export default function VideoPlayer({
     setServer(0);
     setQuality('1080p');
     setPlaybackError(false);
+    setIsPlaying(false);
     setStatusMessage('');
     setServerOpen(false);
     setQualityOpen(false);
@@ -160,6 +164,7 @@ export default function VideoPlayer({
 
     errorHandledRef.current = false;
     setPlaybackError(false);
+    setIsPlaying(false);
 
     hlsRef.current?.destroy();
     hlsRef.current = null;
@@ -280,6 +285,7 @@ export default function VideoPlayer({
     errorHandledRef.current = false;
     setFallback({ selection: '', index: 0 });
     setPlaybackError(false);
+    setIsPlaying(false);
     action();
   }
 
@@ -357,7 +363,10 @@ export default function VideoPlayer({
   }
 
   const backdropStyle = {
-    backgroundImage: `url("${anime.backdrop}")`,
+    backgroundColor: '#0b0d12',
+    backgroundImage: backdropImage
+      ? `linear-gradient(180deg, rgba(10, 12, 18, 0.35) 0%, rgba(10, 12, 18, 0.72) 100%), url("${backdropImage}")`
+      : 'linear-gradient(180deg, rgba(16, 20, 30, 0.92) 0%, rgba(9, 11, 16, 0.98) 100%)',
     backgroundPosition: 'center',
     backgroundSize: 'cover',
   } as const;
@@ -390,10 +399,11 @@ export default function VideoPlayer({
           controls
           playsInline
           preload="auto"
+          poster={backdropImage || undefined}
           style={{
             position: 'relative',
             zIndex: 1,
-            background: 'transparent',
+            background: isPlaying ? '#000' : 'transparent',
           }}
           onTimeUpdate={(event) => {
             const video = event.currentTarget;
@@ -404,9 +414,16 @@ export default function VideoPlayer({
               );
             }
           }}
-          onPlaying={() => {
+          onPlay={() => {
+            setIsPlaying(true);
             setPlaybackError(false);
             setStatusMessage('');
+          }}
+          onPause={() => {
+            setIsPlaying(false);
+          }}
+          onEnded={() => {
+            setIsPlaying(false);
           }}
         >
           عذراً، متصفحك لا يدعم تشغيل الفيديو.
@@ -555,5 +572,5 @@ export default function VideoPlayer({
       </p>
     </div>
   );
-    }
-        
+                 }
+    
