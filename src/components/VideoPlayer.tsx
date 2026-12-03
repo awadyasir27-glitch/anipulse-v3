@@ -114,7 +114,7 @@ export default function VideoPlayer({
     fallback.selection === selection ? fallback.index : 0;
   const sourceUrl = candidates[fallbackIndex] ?? '';
 
-  const backdropImage = anime.backdrop || anime.cover || '';
+  const backdropImage = anime.backdrop || '';
 
   const advanceFallback = useCallback(() => {
     if (errorHandledRef.current) return;
@@ -572,5 +572,5 @@ export default function VideoPlayer({
       </p>
     </div>
   );
-                 }
-    
+          }
+  
