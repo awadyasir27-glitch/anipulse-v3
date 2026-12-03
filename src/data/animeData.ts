@@ -41,10 +41,11 @@ function demoServers(animeId: string, episodeNumber: number): Server[] {
 export const animeData: Anime[] = [
   {
 id: 'solo-leveling', title: 'سولو ليفلينغ', englishTitle: 'Solo Leveling', year: 2024, type: 'مسلسل', genre: 'أكشن، فانتازيا', rating: '9.2',
-    image: 'https://ibb.co/wr8Ms2cb',
+    image: 'https://i.ibb.co/n84zCKPV/images.jpg',
     backdrop: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1800&q=90',
     description: 'في عالمٍ تغيّر فيه ظهور البوابات حياة البشر، يبدأ أضعف صياد رحلته ليصبح الأقوى على الإطلاق.',
     episodes: Array.from({ length: 12 }, (_, i) => ({ number: i + 1, title: `الظل الذي نهض — ${i + 1}`, duration: '24 دقيقة', servers: demoServers('solo-leveling', i + 1) })),
+    
     
   },
   {
